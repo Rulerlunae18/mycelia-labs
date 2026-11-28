@@ -26,7 +26,7 @@ export class TemplateService {
     });
     const root = map.nodes[0];
     const rootId = root.id;
-    const rows = copy.children.flatMap((child, order) =>
+    const rows = copy.root.children.flatMap((child, order) =>
       child.toRows({ mapId: map.id, parentId: rootId, order, newId: this.newId }),
     );
     const created = await this.nodes.createMany(rows);

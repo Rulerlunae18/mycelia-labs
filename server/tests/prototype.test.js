@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NodePrototype, TemplateRegistry } from '../src/domain/prototype.js';
+import { MapTemplate, NodePrototype, Prototype, TemplateRegistry } from '../src/domain/prototype.js';
 import { buildTemplateRegistry } from '../src/domain/templates.js';
 import { CATEGORIES, PRIORITIES } from '../src/validation.js';
 
@@ -69,17 +69,57 @@ describe('Prototype: NodePrototype', () => {
   });
 });
 
+describe('Prototype: базовий клас', () => {
+  it('не створюється напряму і вимагає реалізувати clone', () => {
+    expect(() => new Prototype()).toThrow(TypeError);
+    class Broken extends Prototype {}
+    expect(() => new Broken().clone()).toThrow('не реалізує clone()');
+  });
+
+  it('є спільним для обох конкретних прототипів', () => {
+    const template = new MapTemplate({ key: 'k', title: 'K', description: 'd', root: sample() });
+    expect(template).toBeInstanceOf(Prototype);
+    expect(template.root).toBeInstanceOf(Prototype);
+    expect(template.clone()).toBeInstanceOf(MapTemplate);
+    expect(template.root.clone()).toBeInstanceOf(NodePrototype);
+  });
+});
+
+describe('Prototype: MapTemplate', () => {
+  it('clone копіює опис і все дерево', () => {
+    const original = new MapTemplate({ key: 'k', title: 'K', description: 'd', root: sample() });
+    const copy = original.clone();
+    expect(copy).toMatchObject({ key: 'k', title: 'K', description: 'd' });
+    expect(copy.size()).toBe(5);
+    expect(copy.root).not.toBe(original.root);
+
+    copy.title = 'Інша';
+    copy.root.children[0].text = 'Змінено';
+    expect(original.title).toBe('K');
+    expect(original.root.children[0].text).toBe('A');
+  });
+});
+
 describe('Prototype: TemplateRegistry', () => {
+  const template = () => new MapTemplate({ key: 'k', title: 'K', description: 'd', root: sample() });
+
   it('віддає копії, а не сам зразок, і не дає зареєструвати ключ двічі', () => {
-    const reg = new TemplateRegistry().register('k', { title: 'K', description: 'd', prototype: sample() });
+    const reg = new TemplateRegistry().register(template());
     const a = reg.instantiate('k');
     const b = reg.instantiate('k');
-    a.text = 'зіпсовано';
-    expect(b.text).toBe('Корінь');
-    expect(reg.instantiate('k').text).toBe('Корінь');
+    a.root.text = 'зіпсовано';
+    expect(b.root.text).toBe('Корінь');
+    expect(reg.instantiate('k').root.text).toBe('Корінь');
     expect(reg.instantiate('немає')).toBeNull();
-    expect(() => reg.register('k', { title: '', description: '', prototype: sample() })).toThrow();
+    expect(() => reg.register(template())).toThrow();
     expect(reg.list()).toEqual([{ key: 'k', title: 'K', description: 'd', nodes: 5 }]);
+  });
+
+  it('зміна об\'єкта після реєстрації не впливає на зразок у реєстрі', () => {
+    const source = template();
+    const reg = new TemplateRegistry().register(source);
+    source.root.text = 'змінено після реєстрації';
+    expect(reg.instantiate('k').root.text).toBe('Корінь');
   });
 });
 
@@ -104,7 +144,7 @@ describe('вбудовані шаблони', () => {
         if (p.priority) expect(PRIORITIES, key).toContain(p.priority);
         p.children.forEach(walk);
       };
-      walk(registry.instantiate(key));
+      walk(registry.instantiate(key).root);
     }
   });
 });

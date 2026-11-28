@@ -1,18 +1,33 @@
 import { randomUUID } from 'node:crypto';
 import { childrenOf } from './tree.js';
 
-// Патерн Prototype. Прототип це готове піддерево вузлів, яке вміє створити власну
-// глибоку копію (clone). Нові вузли створюються не з нуля, а копіюванням зразка:
-//   - «дублювати гілку»: прототипом стає наявна гілка карти (fromRows);
-//   - «карта з шаблону»: прототипом стає зразок із реєстру шаблонів (TemplateRegistry).
+// Патерн Prototype. Прототип це об'єкт, який вміє створити власну глибоку копію
+// (clone). Нові об'єкти створюються не з нуля, а копіюванням зразка:
+//   - «дублювати гілку»: прототипом стає наявна гілка карти (NodePrototype.fromRows);
+//   - «карта з шаблону»: прототипом стає шаблон карти з реєстру (MapTemplate у TemplateRegistry).
 // Копія повністю незалежна від оригіналу: зміна копії не торкається зразка, тож
 // один шаблон можна розмножувати скільки завгодно.
 
 const MAX_TEXT = 2000;
 const MAX_NOTE = 10000;
 
-export class NodePrototype {
+// Prototype: спільний інтерфейс усіх прототипів
+export class Prototype {
+  constructor() {
+    if (new.target === Prototype) {
+      throw new TypeError('Prototype є абстрактним класом');
+    }
+  }
+
+  clone() {
+    throw new Error(`${this.constructor.name} не реалізує clone()`);
+  }
+}
+
+// ConcretePrototype: піддерево вузлів карти
+export class NodePrototype extends Prototype {
   constructor({ text = '', collapsed = false, style = null, category = null, priority = null, note = null, children = [] } = {}) {
+    super();
     this.text = text;
     this.collapsed = collapsed;
     this.style = style;
@@ -86,13 +101,39 @@ export class NodePrototype {
   }
 }
 
+// ConcretePrototype: шаблон карти (опис і дерево-зразок)
+export class MapTemplate extends Prototype {
+  constructor({ key, title, description, root }) {
+    super();
+    this.key = key;
+    this.title = title;
+    this.description = description;
+    this.root = root;
+  }
+
+  // Копіює і дерево: копія шаблону не ділить із ним жодного вузла
+  clone() {
+    return new MapTemplate({
+      key: this.key,
+      title: this.title,
+      description: this.description,
+      root: this.root.clone(),
+    });
+  }
+
+  size() {
+    return this.root.size();
+  }
+}
+
 // Реєстр прототипів (Prototype Manager): клієнт просить копію за ключем
 export class TemplateRegistry {
   #items = new Map();
 
-  register(key, { title, description, prototype }) {
-    if (this.#items.has(key)) throw new Error(`Шаблон «${key}» уже зареєстровано`);
-    this.#items.set(key, { key, title, description, prototype });
+  // Реєстр зберігає власну копію, тож зміни переданого об'єкта на нього не впливають
+  register(template) {
+    if (this.#items.has(template.key)) throw new Error(`Шаблон «${template.key}» уже зареєстровано`);
+    this.#items.set(template.key, template.clone());
     return this;
   }
 
@@ -102,14 +143,16 @@ export class TemplateRegistry {
 
   // Для списку на клієнті: без самих зразків
   list() {
-    return [...this.#items.values()].map(({ key, title, description, prototype }) => ({
-      key, title, description, nodes: prototype.size(),
+    return [...this.#items.values()].map((template) => ({
+      key: template.key,
+      title: template.title,
+      description: template.description,
+      nodes: template.size(),
     }));
   }
 
   // Копія зразка. Сам зразок ніхто не отримує, тож зіпсувати його неможливо.
   instantiate(key) {
-    const item = this.#items.get(key);
-    return item ? item.prototype.clone() : null;
+    return this.#items.get(key)?.clone() ?? null;
   }
 }

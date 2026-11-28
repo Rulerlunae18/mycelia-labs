@@ -118,11 +118,12 @@ export class NodeService {
     const node = this.#find(nodes, nodeId);
     if (node.parentId === null) throw badRequest('Корінь карти не можна дублювати');
 
-    const copy = NodePrototype.fromRows(nodes, nodeId).clone();
+    const prototype = NodePrototype.fromRows(nodes, nodeId);
+    const copy = prototype.clone();
     if (nodes.length + copy.size() > MAX_NODES_PER_MAP) {
       throw badRequest(`Ліміт вузлів на карті: ${MAX_NODES_PER_MAP}`);
     }
-    copy.text = `${node.text} (копія)`.slice(0, 2000);
+    copy.text = `${prototype.text} (копія)`.slice(0, 2000);
 
     const siblings = childrenOf(nodes, node.parentId).map((n) => n.id);
     const position = siblings.indexOf(nodeId) + 1;

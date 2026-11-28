@@ -1,4 +1,4 @@
-import { NodePrototype, TemplateRegistry } from './prototype.js';
+import { MapTemplate, NodePrototype, TemplateRegistry } from './prototype.js';
 
 // Вбудовані шаблони. Корінь карти бере назву від користувача, тому зразок це діти кореня:
 // кожен шаблон описано як вкладений список, а корінь-обгортка лише тримає дітей.
@@ -59,7 +59,8 @@ const SAMPLES = {
 export function buildTemplateRegistry() {
   const registry = new TemplateRegistry();
   for (const [key, { title, description, children }] of Object.entries(SAMPLES)) {
-    registry.register(key, { title, description, prototype: NodePrototype.fromSnapshot({ text: title, children }) });
+    const root = NodePrototype.fromSnapshot({ text: title, children });
+    registry.register(new MapTemplate({ key, title, description, root }));
   }
   return registry;
 }
