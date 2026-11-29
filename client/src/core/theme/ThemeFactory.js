@@ -7,6 +7,12 @@ const abstract = (name) => {
 };
 
 export class ThemeFactory {
+  constructor() {
+    if (new.target === ThemeFactory) {
+      throw new TypeError('ThemeFactory є абстрактним класом');
+    }
+  }
+
   get name() { return abstract('name'); }
   get label() { return abstract('label'); }
 

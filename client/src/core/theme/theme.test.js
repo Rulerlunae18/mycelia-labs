@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, PRIORITIES } from '../marks';
 import { contrastRatio } from './contrast';
-import { DEFAULT_THEME, getTheme, THEME_NAMES, THEMES, ThemeFactory } from './index';
+import {
+  BerryThemeFactory, DEFAULT_THEME, EywaThemeFactory, ForestThemeFactory, getTheme, OceanThemeFactory,
+  PaletteThemeFactory, PaperThemeFactory, THEME_NAMES, THEMES, ThemeFactory,
+} from './index';
 
 describe('Abstract Factory: теми', () => {
   it('усі теми є фабриками й створюють ту саму родину продуктів', () => {
@@ -23,8 +26,32 @@ describe('Abstract Factory: теми', () => {
     expect(getTheme(undefined).name).toBe(DEFAULT_THEME);
   });
 
-  it('абстрактна фабрика сама нічого не створює', () => {
-    expect(() => new ThemeFactory().createNodeStyle()).toThrow();
+  it('базові класи не створюються напряму', () => {
+    expect(() => new ThemeFactory()).toThrow(TypeError);
+    expect(() => new PaletteThemeFactory('x', 'X', {})).toThrow(TypeError);
+  });
+
+  it('конкретна фабрика мусить реалізувати всі методи створення', () => {
+    class Broken extends ThemeFactory {}
+    const broken = new Broken();
+    const methods = [
+      'createNodeStyle', 'createEdgeStyle', 'createMarkStyle',
+      'createBoundaryStyle', 'createLinkStyle', 'createCanvasStyle',
+    ];
+    for (const method of methods) {
+      expect(() => broken[method]()).toThrow(method);
+    }
+  });
+
+  it.each([
+    ['eywa', EywaThemeFactory],
+    ['berry', BerryThemeFactory],
+    ['forest', ForestThemeFactory],
+    ['paper', PaperThemeFactory],
+    ['ocean', OceanThemeFactory],
+  ])('тему «%s» створює окрема конкретна фабрика', (name, Factory) => {
+    expect(getTheme(name)).toBeInstanceOf(Factory);
+    expect(getTheme(name)).toBeInstanceOf(PaletteThemeFactory);
   });
 
   it('текст читається (контраст ≥ 4.5) на вузлах, корені, значках і лініях видно на полотні', () => {

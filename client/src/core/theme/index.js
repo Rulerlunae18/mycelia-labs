@@ -1,13 +1,17 @@
-import { BerryTheme, EywaTheme, ForestTheme, OceanTheme, PaperTheme } from './concrete.js';
+import {
+  BerryThemeFactory, EywaThemeFactory, ForestThemeFactory, OceanThemeFactory, PaperThemeFactory,
+} from './concrete.js';
 
-// Реєстр: додати тему означає написати палітру і один рядок тут
-export const THEMES = {
-  [EywaTheme.name]: EywaTheme,
-  [BerryTheme.name]: BerryTheme,
-  [ForestTheme.name]: ForestTheme,
-  [PaperTheme.name]: PaperTheme,
-  [OceanTheme.name]: OceanTheme,
-};
+// Реєстр: щоб додати тему, треба написати клас фабрики і додати його в цей список
+const FACTORIES = [
+  new EywaThemeFactory(),
+  new BerryThemeFactory(),
+  new ForestThemeFactory(),
+  new PaperThemeFactory(),
+  new OceanThemeFactory(),
+];
+
+export const THEMES = Object.fromEntries(FACTORIES.map((factory) => [factory.name, factory]));
 
 export const THEME_NAMES = Object.keys(THEMES); // збігається з THEMES на сервері
 export const DEFAULT_THEME = 'eywa';
@@ -16,3 +20,7 @@ export const DEFAULT_THEME = 'eywa';
 export const getTheme = (name) => THEMES[name] ?? THEMES[DEFAULT_THEME];
 
 export { ThemeFactory } from './ThemeFactory.js';
+export { PaletteThemeFactory } from './PaletteThemeFactory.js';
+export {
+  BerryThemeFactory, EywaThemeFactory, ForestThemeFactory, OceanThemeFactory, PaperThemeFactory,
+};
