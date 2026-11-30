@@ -2,11 +2,14 @@
 // частина з браузером (PNG, завантаження) тримається окремо внизу.
 import { findCategory, findPriority } from './marks.js';
 import { MapRenderer } from './render/MapRenderer.js';
+import { OverviewRenderer } from './render/OverviewRenderer.js';
 import { SvgFileBackend } from './render/SvgFileBackend.js';
 
-// Той самий рендерер, що малює полотно, але з бекендом, який збирає SVG-файл (Bridge)
-export function renderSvg(root, { layout, theme, boundaries = [], attachmentCounts = {}, links = [] } = {}) {
-  return new MapRenderer(new SvgFileBackend()).render(root, { layout, theme, boundaries, attachmentCounts, links });
+// Той самий рендерер, що малює полотно, але з бекендом, який збирає SVG-файл (Bridge).
+// overview: замість повної карти лише огляд, абстракція інша, а бекенд той самий.
+export function renderSvg(root, { overview = false, layout, theme, boundaries = [], attachmentCounts = {}, links = [] } = {}) {
+  const Renderer = overview ? OverviewRenderer : MapRenderer;
+  return new Renderer(new SvgFileBackend()).render(root, { layout, theme, boundaries, attachmentCounts, links });
 }
 
 // Ім'я файла з назви карти: без символів, заборонених у Windows, і без крапок на кінці

@@ -112,11 +112,12 @@ function renameTab({ id, title }) {
 async function exportAs(kind) {
   const title = store.map.title;
   if (kind === 'md') return download(new Blob([toMarkdown(store.root, { links: store.links })], { type: 'text/markdown;charset=utf-8' }), fileName(title, 'md'));
+  const overview = kind === 'overview';
   const svg = renderSvg(store.root, {
-    layout: store.layout, theme: store.theme, boundaries: store.boundaries, attachmentCounts: store.attachmentCounts, links: store.links,
+    overview, layout: store.layout, theme: store.theme, boundaries: store.boundaries, attachmentCounts: store.attachmentCounts, links: store.links,
   });
   if (kind === 'svg') return download(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), fileName(title, 'svg'));
-  return download(await svgToPng(svg), fileName(title, 'png'));
+  return download(await svgToPng(svg), fileName(overview ? `${title} (огляд)` : title, 'png'));
 }
 
 async function run(action) {
@@ -184,6 +185,7 @@ function removeSelected(id = store.selectedId) {
         <div class="seg exports" role="group" aria-label="Експорт карти">
           <button class="btn btn-small" title="Зберегти карту як векторну картинку" @click="run(() => exportAs('svg'))">⤓ SVG</button>
           <button class="btn btn-small" title="Зберегти карту як зображення" @click="run(() => exportAs('png'))">⤓ PNG</button>
+          <button class="btn btn-small" title="Зберегти PNG лише з центральною темою та головними гілками" @click="run(() => exportAs('overview'))">⤓ Огляд</button>
           <button class="btn btn-small" title="Зберегти структуру карти як текст" @click="run(() => exportAs('md'))">⤓ Markdown</button>
         </div>
 

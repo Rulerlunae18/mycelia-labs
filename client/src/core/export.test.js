@@ -60,6 +60,14 @@ describe('SVG-експорт (Bridge: SvgFileBackend)', () => {
     expect(a).not.toBe(b);
   });
 
+  it('overview: у файл потрапляють лише корінь і головні гілки', () => {
+    const { root } = sample();
+    const svg = renderSvg(root, { overview: true, layout: 'tree', theme: 'forest' });
+    expect((svg.match(/data-node-id=/g) ?? []).length).toBe(3);
+    expect(svg).toContain('>+2</text>');
+    expect(root.find('a').collapsed).toBe(false);
+  });
+
   it('той самий рендерер працює з обома бекендами', () => {
     const { root } = sample();
     expect(typeof new MapRenderer(new SvgFileBackend()).render(root, { layout: 'tree', theme: 'forest' })).toBe('string');

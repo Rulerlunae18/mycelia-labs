@@ -2,6 +2,8 @@
 // малює карту, а цей бекенд збирає з викликів готовий самодостатній SVG-файл: без CSS-змінних
 // і без Vue, з усіма стилями прямо в атрибутах. З нього ж робиться PNG.
 
+import { RenderBackend } from './RenderBackend.js';
+
 const FONT = "Inter, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
 const MARGIN = 16; // білий проміжок навколо карти, щоб підписи областей не обрізались
 
@@ -11,7 +13,7 @@ export const escapeXml = (value) =>
 const shorten = (text) => (text.length > 40 ? `${text.slice(0, 39)}…` : text);
 const badgeWidth = (count) => String(count).length * 7 + 18;
 
-export class SvgFileBackend {
+export class SvgFileBackend extends RenderBackend {
   begin(bounds, canvas) {
     this.bounds = bounds;
     this.canvas = canvas;

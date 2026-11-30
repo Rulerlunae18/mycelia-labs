@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { TreeNode } from '../TreeNode.js';
 import { LayoutContext } from '../layout/index.js';
 import { MapRenderer } from './MapRenderer.js';
-import { assertBackend } from './RenderBackend.js';
+import { OverviewRenderer } from './OverviewRenderer.js';
+import { RenderBackend, assertBackend } from './RenderBackend.js';
+import { SvgFileBackend } from './SvgFileBackend.js';
 import { SvgSceneBackend } from './SvgSceneBackend.js';
 
 // Мок-бекенд: просто записує виклики. Доводить, що рендерер працює
@@ -216,5 +218,65 @@ describe('SvgSceneBackend', () => {
     const scene = new MapRenderer(new SvgSceneBackend()).render(root, { links: [{ id: 'l', fromId: 'a', toId: 'b' }] });
     expect(scene.links).toHaveLength(1);
     expect(scene.links[0].look.stroke).toBeTruthy();
+  });
+});
+
+describe('RenderBackend (реалізація Bridge)', () => {
+  it('базовий клас не створюється напряму', () => {
+    expect(() => new RenderBackend()).toThrow(TypeError);
+  });
+
+  it('неповний нащадок відхиляється рендерером', () => {
+    class Half extends RenderBackend {
+      begin() {}
+      end() {}
+    }
+    expect(() => new MapRenderer(new Half())).toThrow(/drawBoundary, drawEdge, drawLink, drawNode/);
+  });
+
+  it('обидва SVG-бекенди є його нащадками', () => {
+    expect(new SvgSceneBackend()).toBeInstanceOf(RenderBackend);
+    expect(new SvgFileBackend()).toBeInstanceOf(RenderBackend);
+  });
+});
+
+describe('OverviewRenderer (уточнена абстракція Bridge)', () => {
+  it('малює корінь і головні гілки, а глибші ховає з лічильником', () => {
+    const { root } = sample();
+    const scene = new OverviewRenderer(new SvgSceneBackend()).render(root);
+    expect(scene.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'r']);
+    expect(scene.nodes.find((n) => n.id === 'a')).toMatchObject({ collapsed: true, hiddenCount: 2, category: 'idea' });
+    expect(scene.nodes.find((n) => n.id === 'b').collapsed).toBe(false);
+  });
+
+  it('не змінює саму карту', () => {
+    const { root, a } = sample();
+    new OverviewRenderer(new SvgSceneBackend()).render(root);
+    expect(a.collapsed).toBe(false);
+    expect(a.children.map((c) => c.parent)).toEqual([a, a]);
+    expect(root.size()).toBe(5);
+  });
+
+  it('глибина огляду задається параметром', () => {
+    const { root } = sample();
+    const scene = new OverviewRenderer(new SvgSceneBackend(), undefined, 2).render(root);
+    expect(scene.nodes).toHaveLength(5);
+    expect(() => new OverviewRenderer(new SvgSceneBackend(), undefined, 0)).toThrow(RangeError);
+  });
+
+  it('гілка, згорнута користувачем, лишається згорнутою', () => {
+    const { root, a } = sample();
+    a.collapsed = true;
+    const scene = new OverviewRenderer(new SvgSceneBackend(), undefined, 2).render(root);
+    expect(scene.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'r']);
+  });
+
+  it("працює і з файловим бекендом, а зв'язки з прихованими вузлами пропускає", () => {
+    const { root } = sample();
+    const links = [{ id: 'l1', fromId: 'a1', toId: 'b', label: 'прихований зв’язок' }];
+    const svg = new OverviewRenderer(new SvgFileBackend()).render(root, { links });
+    expect(svg).toContain('data-node-id="a"');
+    expect(svg).not.toContain('data-node-id="a1"');
+    expect(svg).not.toContain('прихований');
   });
 });

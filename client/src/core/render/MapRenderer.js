@@ -8,7 +8,7 @@ import { visibleNodes } from '../layout/shared.js';
 import { assertBackend } from './RenderBackend.js';
 
 // Патерн Bridge: «абстракція». Вирішує ЩО малювати (які вузли видимі, де вони
-// стоять, які лінії між ними), а JAK малювати, лишає бекенду. Розкладка
+// стоять, які лінії між ними), а ЯК малювати, лишає бекенду. Розкладка
 // береться зі Strategy (LayoutContext), бекенд можна замінити під час роботи.
 export class MapRenderer {
   constructor(backend, layout = new LayoutContext()) {

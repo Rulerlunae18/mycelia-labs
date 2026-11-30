@@ -1,7 +1,9 @@
-// Бекенд для SVG: не малює сам, а збирає опис сцени (прості дані), який
+import { RenderBackend } from './RenderBackend.js';
+
+// Патерн Bridge: конкретна реалізація. Бекенд для SVG: не малює сам, а збирає опис сцени (прості дані), який
 // Vue-компонент перетворює на <path> і <g>. Так Vue екранує текст сам, а
 // інтерактивність (вибір, подвійний клік) лишається звичайними обробниками подій.
-export class SvgSceneBackend {
+export class SvgSceneBackend extends RenderBackend {
   begin(bounds, canvas) {
     this.scene = { bounds, canvas, boundaries: [], edges: [], links: [], nodes: [] };
   }

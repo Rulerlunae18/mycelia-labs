@@ -15,8 +15,30 @@
 
 export const BACKEND_METHODS = ['begin', 'drawBoundary', 'drawEdge', 'drawLink', 'drawNode', 'end'];
 
+const abstract = (name) => {
+  throw new Error(`Бекенд малювання має реалізувати ${name}()`);
+};
+
+export class RenderBackend {
+  constructor() {
+    if (new.target === RenderBackend) {
+      throw new TypeError('RenderBackend є абстрактним класом');
+    }
+  }
+
+  begin(/* bounds, canvas */) { return abstract('begin'); }
+  drawBoundary(/* boundary */) { return abstract('drawBoundary'); }
+  drawEdge(/* edge */) { return abstract('drawEdge'); }
+  drawLink(/* link */) { return abstract('drawLink'); }
+  drawNode(/* node */) { return abstract('drawNode'); }
+  end() { return abstract('end'); }
+}
+
+// Метод, успадкований від RenderBackend без перевизначення, не вважається реалізованим
 export function assertBackend(backend) {
-  const missing = BACKEND_METHODS.filter((m) => typeof backend?.[m] !== 'function');
+  const missing = BACKEND_METHODS.filter(
+    (m) => typeof backend?.[m] !== 'function' || backend[m] === RenderBackend.prototype[m],
+  );
   if (missing.length) {
     throw new TypeError(`Бекенд малювання не реалізує: ${missing.join(', ')}`);
   }
