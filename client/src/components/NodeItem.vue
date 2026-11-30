@@ -2,6 +2,7 @@
 // Временное отображение дерева списком с редактированием.
 // На следующем шаге заменим его полотном (SVG) с раскладками.
 import { nextTick, ref } from 'vue';
+import { removalMessage } from '../core/attachments';
 import { useMapEditorStore } from '../stores/mapEditor';
 
 const props = defineProps({ node: { type: Object, required: true } });
@@ -47,9 +48,7 @@ const addChild = () =>
   });
 
 const remove = () => {
-  const count = props.node.size();
-  const msg = count > 1 ? `Видалити «${props.node.text}» разом з ${count - 1} вкладеними?` : `Видалити «${props.node.text}»?`;
-  if (confirm(msg)) guard(() => store.remove(props.node.id));
+  if (confirm(removalMessage(props.node))) guard(() => store.remove(props.node.id));
 };
 </script>
 

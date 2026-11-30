@@ -9,6 +9,14 @@ export function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
 }
 
+// Питання перед видаленням гілки. Підсумок дає сам компонент (Composite).
+export function removalMessage(node) {
+  const { nodes, files, bytes } = node.summary();
+  const text = node.text || 'без тексту';
+  const question = nodes > 1 ? `Видалити «${text}» разом з ${nodes - 1} вкладеними?` : `Видалити «${text}»?`;
+  return files ? `${question}\nФайлів у гілці: ${files} (${formatSize(bytes)}).` : question;
+}
+
 // Повертає текст помилки або null, якщо файл можна вантажити
 export function checkFile(file, existingCount) {
   if (!file.size) return `«${file.name}»: файл порожній`;

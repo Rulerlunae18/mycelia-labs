@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '../api/http';
 import AttachmentPanel from '../components/AttachmentPanel.vue';
@@ -8,6 +8,7 @@ import MapCanvas from '../components/MapCanvas.vue';
 import MapTabs from '../components/MapTabs.vue';
 import NodeItem from '../components/NodeItem.vue';
 import NotePanel from '../components/NotePanel.vue';
+import { formatSize, removalMessage } from '../core/attachments';
 import { download, fileName, renderSvg, svgToPng, toMarkdown } from '../core/export';
 import { LAYOUTS, LAYOUT_NAMES } from '../core/layout';
 import { CATEGORIES, PRIORITIES } from '../core/marks';
@@ -43,6 +44,8 @@ const pasteNode = (id = store.selectedId) => run(async () => {
   const done = await store.pasteBranch(id);
   say(`Вставлено «${done.title || 'без тексту'}»: ${done.count} ${nodesWord(done.count)}`);
 });
+
+const totals = computed(() => store.root?.summary());
 
 const textOf = (id) => store.root?.find(id)?.text || 'без тексту';
 const short = (text) => (text.length > 28 ? `${text.slice(0, 27)}…` : text);
@@ -143,10 +146,7 @@ const addSibling = (id = store.selectedId) => addAndEdit(() => store.addSiblingA
 function removeSelected(id = store.selectedId) {
   const node = store.root?.find(id);
   if (!node || node.isRoot) return;
-  const extra = node.size() - 1;
-  const text = node.text || 'без тексту';
-  const message = extra > 0 ? `Видалити «${text}» разом з ${extra} вкладеними?` : `Видалити «${text}»?`;
-  if (confirm(message)) run(() => store.remove(node.id));
+  if (confirm(removalMessage(node))) run(() => store.remove(node.id));
 }
 </script>
 
@@ -160,7 +160,9 @@ function removeSelected(id = store.selectedId) {
     <template v-if="store.map">
       <header class="head">
         <h1 class="title">{{ store.map.title }}</h1>
-        <p class="count">{{ store.root?.size() }} вузлів</p>
+        <p class="count">
+          {{ totals?.nodes }} вузлів<template v-if="totals?.files"> · файлів: {{ totals.files }} ({{ formatSize(totals.bytes) }})</template>
+        </p>
       </header>
 
       <div class="deck card" role="toolbar" aria-label="Налаштування карти">

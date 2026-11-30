@@ -1,19 +1,21 @@
-// Ядро предметної області: патерн Composite.
+// Ядро предметної області: патерн Composite, «складений елемент».
 // Без залежностей від Vue і браузера, тому тестується звичайним Vitest.
 //
-// Лист і гілка тут один клас: вузол карти під час редагування постійно
-// змінює роль (додали дитину, видалили останню), тому окремі Leaf і
-// Branch були б штучними. Операції size(), walk(), moveTo() однаково
-// працюють для вузла і для цілого піддерева.
+// Вузол складається з дочірніх вузлів і вкладених файлів (листя шаблону).
+// Вузол без дітей лишається тим самим класом: під час редагування він
+// постійно змінює роль (додали дитину, видалили останню).
+import { AttachmentLeaf } from './AttachmentLeaf.js';
+import { MapComponent } from './MapComponent.js';
 
-export class TreeNode {
+export class TreeNode extends MapComponent {
   constructor({ id, text = '', collapsed = false, ...extra } = {}) {
-    this.id = id;
+    super(id);
     this.text = text;
     this.collapsed = collapsed;
     this.extra = extra; // style, category, priority, order... не потрібні ядру
-    this.children = [];
-    this.parent = null;
+    this.children = []; // дочірні вузли
+    this.files = []; // вкладення
+    for (const row of extra.attachments ?? []) this.add(new AttachmentLeaf(row));
   }
 
   get isRoot() {
@@ -30,27 +32,33 @@ export class TreeNode {
     return d;
   }
 
-  // Чи є node цим вузлом або його нащадком
-  contains(node) {
-    for (let n = node; n; n = n.parent) if (n === this) return true;
-    return false;
+  // Список, у якому живе частина: вкладення і дочірні вузли тримаються окремо,
+  // щоб розкладка й рендерер бачили в children лише вузли
+  listFor(part) {
+    return part instanceof AttachmentLeaf ? this.files : this.children;
   }
 
-  add(child, index = this.children.length) {
-    if (child.contains(this)) {
+  parts() {
+    return [...this.children, ...this.files];
+  }
+
+  add(part, index) {
+    if (part.contains(this)) {
       throw new Error('Не можна зробити вузол нащадком самого себе');
     }
-    child.parent?.remove(child);
-    this.children.splice(index, 0, child);
-    child.parent = this;
-    return child;
+    part.parent?.remove(part);
+    const list = this.listFor(part);
+    list.splice(index ?? list.length, 0, part);
+    part.parent = this;
+    return part;
   }
 
-  remove(child) {
-    const i = this.children.indexOf(child);
+  remove(part) {
+    const list = this.listFor(part);
+    const i = list.indexOf(part);
     if (i === -1) return false;
-    this.children.splice(i, 1);
-    child.parent = null;
+    list.splice(i, 1);
+    part.parent = null;
     return true;
   }
 
@@ -69,6 +77,17 @@ export class TreeNode {
   // Кількість вузлів у піддереві, включно з цим
   size() {
     return 1 + this.children.reduce((sum, c) => sum + c.size(), 0);
+  }
+
+  // Операція Composite: власний вузол плюс підсумки всіх частин
+  summary() {
+    return this.parts().reduce(
+      (total, part) => {
+        const { nodes, files, bytes } = part.summary();
+        return { nodes: total.nodes + nodes, files: total.files + files, bytes: total.bytes + bytes };
+      },
+      { nodes: 1, files: 0, bytes: 0 },
+    );
   }
 
   // Кількість вузлів, видимих на полотні: нащадки згорнутих гілок не рахуються
